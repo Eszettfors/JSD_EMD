@@ -177,11 +177,12 @@ dom_lang = df_dom_lang %>%
   geom_sf(colour = "black", size = 0.2) + 
   labs(fill = element_blank(),
        title = "C) Most Widely Used Wikipedia Language") +
-  theme(legend.position = c(0.85, 0.65),
+  theme(legend.position = c(0.80, 0.65),
         axis.ticks = element_blank(),
         legend.key.size = unit(0.4, "line"),
         axis.text = element_blank(),
-        legend.background = element_blank()) + 
+        legend.background = element_rect(fill = alpha("white", 0.90)),
+        legend.text = element_text(size = 13)) + 
   coord_sf(xlim = c(2500000, 7300000), ylim = c(1500000, 5200000))
 
 dom_2_lang = df_pw %>%
@@ -198,14 +199,15 @@ dom_2_lang = df_pw %>%
         axis.ticks = element_blank(),
         legend.key.size = unit(0.4, "line"),
         axis.text = element_blank(),
-        legend.background = element_blank()) + 
+        legend.background = element_rect(fill = alpha("white", 0.90)),
+        legend.text = element_text(size = 15)) + 
   coord_sf(xlim = c(2500000, 7300000), ylim = c(1500000, 5200000))
 
 
 # make sure colorus are the same across plots
 all_languages = union(dom_lang$data$language_name, dom_2_lang$data$language_name)
 colors = c(Spanish = "#F1BF00", English = "#CE1124", Armenian = "purple", German = "grey", Swedish = "#006AA7", French = "#000091", Bulgarian = "#00966E",
-           Azerbaijani = "#0092BC", Italian = "#CDDFA0", Russian = muted("purple"), Georgian = "#BA274A", Czech = "#BA9D27", Slovak = "#B2ECE1", Finnish = "#002F6C", 
+           Azerbaijani = "#0092BC", Italian = "#CDDFA0", Russian = "#ac65ff", Georgian = "#BA274A", Czech = "#BA9D27", Slovak = "#B2ECE1", Finnish = "#002F6C", 
            Turkish = "pink", Polish = "#EE85B5", Albanian = "#BA0C0C", Croatian = "#6BAA75", Icelandic = "#02529C", Lithuanian = "#046A38", Romanian = "#FCD116",
            Portuguese = "#55868C", Macedonian = "#253133", Ukrainian = "lightblue", Slovenian = "#A8DCD1", Serbian = "#73BFB8", Dutch = "orange", Hungarian = "#77AF9C",
            Norwegian = "#EFF1F3", Estonian = "#0072CE", Danish = "#ED6A5A", Greek = "#0D5EAF")
@@ -236,13 +238,16 @@ phyl_vs_naive_div = df_div %>%
   mutate(subregion = ifelse(country_name == "Gibraltar", "Southern Europe", subregion)) %>%
   ggplot(aes(y = rank(phyl_div_q_1), x = rank(naive_div_q_1), fill = subregion)) + 
   geom_point() + 
-  geom_label_repel(aes(label = country_name)) + 
+  geom_label_repel(aes(label = country_name, fill = subregion), size = 5, key_glyph = "rect") + 
   geom_abline(intercept = 0, slope = 1) +
   labs(y = "Phylogenetic diversity, q = 1 (rank)",
        x = "Naive diversity, q = 1 (rank)",
-       title = paste0("Relationship between phylogenetic and naive diveristy, q = 1, Sperman's Rho = ", round(diversity_cor$estimate, 2))) + 
-  theme(legend.position = c(0.9,0.2))
-
+       fill = "Region",
+       title = paste0("Relationship between phylogenetic and naive diversity, q = 1, Spearman's Rho = ", round(diversity_cor$estimate, 2))) +
+  theme(legend.position = c(0.8,0.2),
+        legend.title = element_text(size = 20),
+        legend.text = element_text(size = 14))
+phyl_vs_naive_div
 ggsave("analysis/plots/phyl_vs_naive_div.png", phyl_vs_naive_div, width = 8, height = 8, dpi = 300)
 
 # map difference in diversity
@@ -316,8 +321,8 @@ corrs = ggpairs(
   data = df_pairs %>% select(!c(country_1, country_2)) %>%
     rename("JSD" = jsd, 
            "Phylo. EMD" = jsd_phyl_dist,
-           "Naive Diveristy Distance" = naive_div_dist,
-           "Phylo. Diveristy Distance" = phyl_div_dist),
+           "Naive Diversity Distance" = naive_div_dist,
+           "Phylo. Diversity Distance" = phyl_div_dist),
   lower = list(continuous = wrap(hex_fn)),
   upper = list(continuous = wrap("cor", size = 8)),
   diag = list(continuous = wrap("densityDiag", alpha = 0.5, fill = "lightblue")),
@@ -384,20 +389,23 @@ hc_jsd_average = hclust(d_jsd, method = "average")
 hc_jsd_complete = hclust(d_jsd, method = "complete")
 hc_jsd_ward = hclust(d_jsd, method = "ward.D2")
 
+# cophenetic distances = distances where any two countries join in a common cluster
 c_jsd_single = cophenetic(hc_jsd_single)
 c_jsd_average = cophenetic(hc_jsd_average)
 c_jsd_complete = cophenetic(hc_jsd_complete)
 c_jsd_ward = cophenetic(hc_jsd_ward)
 
-cor.test(d_jsd, c_jsd_single)
-cor.test(d_jsd, c_jsd_average)
-cor.test(d_jsd, c_jsd_complete)
-cor.test(d_jsd, c_jsd_ward)
+cor.test(d_jsd, c_jsd_single) # 0.74
+cor.test(d_jsd, c_jsd_average) # 0.90
+cor.test(d_jsd, c_jsd_complete) # 0.86
+cor.test(d_jsd, c_jsd_ward) # 0.68
 
+# average clustering best recovers the original distances
 plot(hc_jsd_average)
 
 fviz_nbclust(jsd_mat, FUNcluster = hcut, method = "silhouette", k.max = 30) + 
   geom_vline(xintercept = c(7, 12, 18), colour = muted("blue"), linetype = "dashed")
+
 
 get_dend_k = function(dist_mat, k, method = "average"){
   
@@ -449,12 +457,12 @@ c_phyl_average = cophenetic(hc_jsd_average)
 c_phyl_complete = cophenetic(hc_jsd_complete)
 c_phyl_ward = cophenetic(hc_jsd_ward)
 
-cor.test(d_phyl, c_phyl_single)
-cor.test(d_phyl, c_phyl_average)
-cor.test(d_phyl, c_phyl_complete)
-cor.test(d_phyl, c_phyl_ward)
+cor.test(d_phyl, c_phyl_single) # 0.67
+cor.test(d_phyl, c_phyl_average) # 0.82
+cor.test(d_phyl, c_phyl_complete) # 0.76
+cor.test(d_phyl, c_phyl_ward) # 0.64
 
-
+# average best recovers the original distances
 fviz_nbclust(phyl_jsd_mat, FUNcluster = hcut, method = "silhouette", k.max = 30) + 
   geom_vline(xintercept = c(7, 21, 26), colour = muted("blue"), linetype = "dashed")
 
@@ -497,10 +505,161 @@ print(dendrogram_phyl_13)
 ggsave("analysis/plots/dendrogram_phyl.png", dendrogram_phyl_13, height = 12, width = 6, dpi = 300)
 
 
+dendrogram_phyl_13 + 
+  theme_minimal(base_size = 10)
+dendrogram_jsd_12 + 
+  theme_minimal(base_size = 10)
+
 cor_cophenetic(hc_jsd_average, hc_phyl_average) # r = 0.844
 
 
-## population size vs diversity
+### plot the clusters on a map ###
+hc_phyl_average
+hc_jsd_average
+
+dendrogram_phyl_13
+dendrogram_jsd_12
+
+# cut the trees
+jsd_clusters = cutree(hc_jsd_average, k = 12) %>%
+  as.data.frame()
+jsd_clusters$country_name = rownames(jsd_clusters)
+jsd_clusters = as_tibble(jsd_clusters) %>%
+  rename("cluster_numb" = ".")
+
+phyl_clusters = cutree(hc_phyl_average, k = 13) %>%
+  as.data.frame()
+phyl_clusters$country_name = rownames(phyl_clusters)
+phyl_clusters = as_tibble(phyl_clusters) %>%
+  rename("cluster_numb" = ".")
+
+
+# rename clusters
+jsd_clusters = jsd_clusters %>%
+  mutate(jsd_cluster_name = case_when(cluster_numb == 1 ~ "Spanish official",
+                                  cluster_numb == 2 ~ "English digital lingua franca",
+                                  cluster_numb == 3 ~ "German official",
+                                  cluster_numb == 4 ~ "French and Dutch official",
+                                  cluster_numb == 5 ~ "Former Soviet states",
+                                  cluster_numb == 6 ~ "Former Czechoslovakia",
+                                  cluster_numb == 7 ~ "Finnish isolate",
+                                  cluster_numb == 8 ~ "Hungarian isolate",
+                                  cluster_numb == 9 ~ "Italian official",
+                                  cluster_numb == 10 ~ "Polish isolate",
+                                  cluster_numb == 11 ~ "Portuguese isolate",
+                                  cluster_numb == 12 ~ "Turkish isolate"))
+
+
+phyl_clusters = phyl_clusters %>%
+  mutate(phyl_cluster_name = case_when(cluster_numb == 1 ~ "Ibero-Romance",
+                                  cluster_numb == 2 ~ "English digital lingua franca",
+                                  cluster_numb == 3 ~ "German official",
+                                  cluster_numb == 4 ~ "Baltic and South-Slavic",
+                                  cluster_numb == 5 ~ "French official",
+                                  cluster_numb == 6 ~ "Former Soviet states",
+                                  cluster_numb == 7 ~ "West Slavic",
+                                  cluster_numb == 8 ~ "Finnic",
+                                  cluster_numb == 9 ~ "Hungarian isolate",
+                                  cluster_numb == 10 ~ "Italian official",
+                                  cluster_numb == 11 ~ "Romanian isolate",
+                                  cluster_numb == 12 ~ "Turkic",
+                                  cluster_numb == 13 ~ "Georgian isolate"))
+  
+
+# give cluster labels that correspond to one another the same colour
+jsd_palette = c(
+  # --- 10 anchored cores (identical across both maps) ---
+  # These are unchanged
+  "English digital lingua franca" = unname(colors["English"]),   
+  "German official"               = unname(colors["German"]),     
+  "French and Dutch official"     = unname(colors["French"]),     
+  "Spanish official"              = unname(colors["Spanish"]),    
+  "Italian official"              = unname(colors["Italian"]),    
+  "Former Soviet states"          = unname(colors["Russian"]),    
+  "Former Czechoslovakia"         = unname(colors["Czech"]),      
+  "Finnish isolate"               = unname(colors["Finnish"]),  
+  "Turkish isolate"               = unname(colors["Turkish"]),    
+  "Hungarian isolate"             = unname(colors["Hungarian"]),  
+  
+  # these are joined into other clusters
+  "Polish isolate"                = unname(colors["Polish"]),     # poland joins checoslovakia
+  "Portuguese isolate"            = unname(colors["Portuguese"])  # portugal joins spanish
+)
+df_jsd_palette = data.frame(jsd_palette)
+df_jsd_palette$jsd_cluster_name = rownames(df_jsd_palette)
+
+
+phyl_palette = c(
+  # these clusters maintain their colour
+  "English digital lingua franca" = unname(colors["English"]), # plenty of countries leave
+  "German official"               = "#A8A8A8", # unchanged
+  "French official"               = unname(colors["French"]), # netherlands leave
+  "Ibero-Romance"                 = unname(colors["Spanish"]),  # portugal joins
+  "Italian official"              = unname(colors["Italian"]), # unchanged
+  "Former Soviet states"          = unname(colors["Russian"]), # azerbaijan leaves
+  "West Slavic"                   = unname(colors["Czech"]), # poland joins
+  "Finnic"                        = unname(colors["Finnish"]), # estonia joins
+  "Turkic"                        = unname(colors["Turkish"]), # azerbaijan joins
+  "Hungarian isolate"             = unname(colors["Hungarian"]), # unchanged
+  
+  # these are new
+  "Baltic and South-Slavic"         = "#0084A8",                # break out of english
+  "Romanian isolate"              = "#F28E2B",                # break out of english
+  "Georgian isolate"              = "#046A38"                 # break out of Russian
+)
+
+df_phyl_palette = data.frame(phyl_palette)
+df_phyl_palette$phyl_cluster_name = rownames(df_phyl_palette)
+
+# join cluster labels for mapping
+cluster_labels = phyl_clusters %>%
+  select(country_name, phyl_cluster_name) %>%
+  left_join(jsd_clusters %>% select(country_name, jsd_cluster_name),
+            by = "country_name") %>%
+  left_join(df_pw %>% distinct(country_code, country_name),
+            by = "country_name") %>%
+  left_join(df_phyl_palette) %>%
+  left_join(df_jsd_palette)
+
+
+# plot clusters on map
+jsd_clust_map = cluster_labels %>%
+  right_join(df_geo, join_by(country_code)) %>%
+  st_as_sf() %>%
+  ggplot(aes(geometry = geometry, fill = jsd_cluster_name)) + 
+  geom_sf(colour = "black", size = 0.2) + 
+  labs(fill = element_blank(),
+       title = "") +
+  theme(legend.position = c(0.80, 0.75),
+        axis.ticks = element_blank(),
+        legend.key.size = unit(0.4, "line"),
+        axis.text = element_blank(),
+        legend.background = element_rect(fill = alpha("white", 0.90)),
+        legend.text = element_text(size = 15)) + 
+  scale_fill_manual(values = jsd_palette) +
+  coord_sf(xlim = c(2500000, 7300000), ylim = c(1500000, 5200000))
+
+phyl_clust_map = cluster_labels %>%
+  right_join(df_geo, join_by(country_code)) %>%
+  st_as_sf() %>%
+  ggplot(aes(geometry = geometry, fill = phyl_cluster_name)) + 
+  geom_sf(colour = "black", size = 0.2) + 
+  labs(fill = element_blank(),
+       title = "") +
+  theme(legend.position = c(0.8, 0.74),
+        axis.ticks = element_blank(),
+        legend.key.size = unit(0.4, "line"),
+        axis.text = element_blank(),
+        legend.background = element_rect(fill = alpha("white", 0.90)),
+        legend.text = element_text(size = 15)) + 
+  scale_fill_manual(values = phyl_palette) +
+  coord_sf(xlim = c(2500000, 7300000), ylim = c(1500000, 5200000))
+
+print(jsd_clust_map)
+
+print(phyl_clust_map)
+
+## population size vs diversity ####
 pop_div = df_div %>%
   left_join(df_dom_lang) %>%
   left_join(df_geo) %>%
@@ -537,8 +696,6 @@ pop_div %>%
 
 cor.test(pop_div$phyl_div_q_1, pop_div$pop_est, method = "spearman")
 
-
-
 # without tiny countries sharing official language of 
 micro_countries = c("Jersey", "Guernsey", "Malta", "Isle of Man", "Gibraltar",
                       "Vatican City", "Åland", "Andorra", "Monaco", "San Marino", "Liechtenstein")
@@ -548,14 +705,17 @@ pop_div_no_micro = pop_div %>%
 
 pop_div_no_micro %>%
   ggplot(aes(y = rank(naive_div_q_1), x = rank(pop_est))) + 
-  geom_point(aes(fill = dominant_language)) + 
-  geom_label(aes(label = country_name, fill = dominant_language)) + 
+  geom_point(aes(colour = dominant_language), show.legend = FALSE) + 
+  geom_text_repel(aes(label = country_name, colour = dominant_language),
+                  size = 6) + 
   geom_smooth(method = "lm") + 
+  scale_colour_manual(values = color_palette) +
   labs(y = "Naive Diversity, q = 1, Rank",
-       fill = "Dominant Language",
-       x = "Estimated Population (2019), Rank")
+       x = "Estimated Population (2019), Rank") + 
+  theme(legend.position = "none")
   
-cor.test(pop_div_no_micro$naive_div_q_1, pop_div_no_micro$pop_est, method = "spearman")
+cor.test(pop_div_no_micro$naive_div_q_1, pop_div_no_micro$pop_est, method = "pearson")
+
 
 ##
 pop_div_no_micro %>%
@@ -568,3 +728,8 @@ pop_div_no_micro %>%
        x = "Estimated Population (2019), Rank")
 
 cor.test(pop_div_no_micro$phyl_div_q_1, pop_div_no_micro$pop_est, method = "spearman")
+
+
+
+
+

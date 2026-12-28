@@ -758,10 +758,4 @@ df_div %>%
         legend.text = element_text(size = 14))
 
 
-phyl_vs_naive_div
-
-pop_div_no_micro
-dom_lang
-
-
 

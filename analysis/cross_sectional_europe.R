@@ -756,6 +756,3 @@ df_div %>%
   theme(legend.position = "none",
         legend.title = element_text(size = 20),
         legend.text = element_text(size = 14))
-
-
-

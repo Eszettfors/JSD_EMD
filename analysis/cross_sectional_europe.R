@@ -729,7 +729,39 @@ pop_div_no_micro %>%
 
 cor.test(pop_div_no_micro$phyl_div_q_1, pop_div_no_micro$pop_est, method = "spearman")
 
+pop_div_no_micro %>%
+  ggplot(aes(y = rank(naive_div_q_1), x = rank(pop_est))) + 
+  geom_point(aes(colour = dominant_language), show.legend = FALSE) + 
+  geom_text_repel(aes(label = country_name, colour = dominant_language),
+                  size = 6) + 
+  geom_smooth(method = "lm") + 
+  scale_colour_manual(values = color_palette) +
+  labs(y = "Naive Diversity, q = 1, Rank",
+       x = "Estimated Population (2019), Rank") + 
+  theme(legend.position = "none")
 
+df_div %>%
+  left_join(df_dom_lang %>%
+              select(country_code, language_name)) %>%
+  ggplot(aes(x = rank(phyl_div_q_1), y = rank(naive_div_q_1))) + 
+  geom_point() + 
+  geom_text_repel(aes(label = country_name, colour = language_name),
+                  size = 6) + 
+  geom_smooth(method = "lm") + 
+  scale_colour_manual(values = color_palette) +
+  labs(x = "Phylogenetic diversity, q = 1 (rank)",
+       y = "Naive diversity, q = 1 (rank)",
+       fill = "Region",
+       title = paste0("Relationship between phylogenetic and naive diversity, q = 1, Spearman's Rho = ", round(diversity_cor$estimate, 2))) +
+  theme(legend.position = "none",
+        legend.title = element_text(size = 20),
+        legend.text = element_text(size = 14))
+
+
+phyl_vs_naive_div
+
+pop_div_no_micro
+dom_lang
 
 
 
